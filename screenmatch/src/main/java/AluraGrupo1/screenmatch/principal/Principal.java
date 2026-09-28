@@ -3,12 +3,17 @@ package AluraGrupo1.screenmatch.principal;
 import AluraGrupo1.screenmatch.model.DadosEpisodeo;
 import AluraGrupo1.screenmatch.model.DadosSerie;
 import AluraGrupo1.screenmatch.model.DadosTemporada;
+import AluraGrupo1.screenmatch.model.Episodio;
 import AluraGrupo1.screenmatch.service.ConsumoApi;
 import AluraGrupo1.screenmatch.service.ConverteDados;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
+import java.util.stream.Collectors;
 
 public class Principal {
     private Scanner leitura = new Scanner(System.in);
@@ -37,16 +42,47 @@ public class Principal {
 
 		temporadas.forEach(System.out::println);
 
-//        for (int i = 0; i < dados.totalTemporadas(); i++){
-//            List<DadosEpisodeo> episodeosTemporada = temporadas.get(i).episodeos();
-//            for (int j = 0; j< episodeosTemporada.size(); j++){
-//                System.out.println(episodeosTemporada.get(j).titulo());
-//            }
-//        }
+        for (int i = 0; i < dados.totalTemporadas(); i++){
+            List<DadosEpisodeo> episodeosTemporada = temporadas.get(i).episodeos();
+            for (int j = 0; j< episodeosTemporada.size(); j++){
+                System.out.println(episodeosTemporada.get(j).titulo());
+            }
+        }
 
         temporadas.forEach(t -> t.episodeos().forEach(e -> System.out.println(e.titulo())));
 
 
+        List<DadosEpisodeo> dadosEpisodeos = temporadas.stream()
+                .flatMap(t -> t.episodeos().stream())
+                .collect(Collectors.toList());
 
+        System.out.println("\n Top 5 Episodios");
+        dadosEpisodeos.stream()
+                .filter(e -> !e.avaliacao().equalsIgnoreCase("N/A"))
+                .sorted(Comparator.comparing(DadosEpisodeo::avaliacao).reversed())
+                .limit(5)
+                .forEach(System.out::println);
+
+        List<Episodio> episodios = temporadas.stream()
+                .flatMap(t -> t.episodeos().stream()
+                        .map(d -> new Episodio(t.numero(), d))
+                ).collect(Collectors.toList());
+
+        episodios.forEach(System.out::println);
+
+        System.out.println("A partir de que ano voce deseja ver os episodeos");
+        var ano = leitura.nextInt();
+        leitura.nextLine();
+
+        LocalDate dataBusca = LocalDate.of(ano, 1, 1);
+
+        DateTimeFormatter fortamador = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        episodios.stream()
+                .filter(e -> e.getDataLancamento()  != null &&  e.getDataLancamento().isAfter(dataBusca))
+                .forEach(e -> System.out.println(
+                        "Temporada: " + e.getTemporada() +
+                                " Episodio: " + e.getTitulo() +
+                                " Data lançamento: " + e.getDataLancamento().format(fortamador)
+                ));
     }
 }
